@@ -8,17 +8,6 @@
 #undef malloc
 #undef free
 
-// due to struct padding moved errlin(4 bytes to down cause all are ptr's (8 byte)) just for convention lol
-// cpu reads 16 bytes a time
-typedef struct LinkNode
-{
-    void *addres;          // address of the ptr to struct
-    size_t size;           // requested size
-    char *file;            // Error file
-    struct LinkNode *next; // ptr of the sturct not the ptr to allocated memory
-    int errlin;            // error line
-} LinkNode;
-
 LinkNode *head_node = NULL;
 
 void *mymalloc(size_t mem_size, char *file, int erlin)
@@ -78,10 +67,28 @@ void myfree(void *ptr)
         curr_ptr = &node->next;
     }
 
-
     fprintf(stderr, "myfree: %p was not allocated by mymalloc\n", ptr);
 }
 
+void summ()
+{
 
+    printf("\n\n Memory Leak Report \n\n");
 
+    if (!head_node)
+    {
+        printf("No memory leaks detected. All good!\n");
+    }
+    else
+    {
+        LinkNode *temp = head_node;
 
+        while (temp)
+        {
+            printf("Leaked %zu bytes at address %p (allocated at %s:%d)\n",
+                   temp->size, temp->addres, temp->file, temp->errlin);
+
+            temp = temp->next;
+        }
+    }
+}

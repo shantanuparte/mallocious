@@ -30,5 +30,7 @@ int main()
     printf("\n");
 
     //i know not freed the memory lol
+
+    summ(); 
     return 0;
 }

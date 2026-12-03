@@ -3,11 +3,22 @@
 
 #include <stddef.h> //->size_t
 
+// due to struct padding moved errlin(4 bytes to down cause all are ptr's (8 byte)) just for convention lol
+// cpu reads 16 bytes a time
+typedef struct LinkNode
+{
+    void *addres;          // address of the ptr to struct
+    size_t size;           // requested size
+    char *file;            // Error file
+    struct LinkNode *next; // ptr of the sturct not the ptr to allocated memory
+    int errlin;            // error line
+} LinkNode;
+
 void *mymalloc(size_t mem_size, char *file, int erlin);
 void myfree(void *ptr);
-void summ(); //short for summarize
+void summ(); // short for summarize
 
-#define malloc(ptr) mymalloc(ptr,__FILE__,__LINE__)
+#define malloc(ptr) mymalloc(ptr, __FILE__, __LINE__)
 #define free(ptr) myfree(ptr)
 
 #endif
