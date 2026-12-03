@@ -50,3 +50,42 @@ void *mymalloc(size_t mem_size, char *file, int erlin)
 
     return ptr;
 }
+
+void myfree(void *ptr)
+{
+
+     if (ptr == NULL) return; 
+
+    // ptr to ptr cause we need to store head as it's a ptr so we need ptr to ptr to store the ptr
+    // we can also traverse through that though deferencing the curr_ptr
+    // also cover curr_ptr with () lol
+    LinkNode **curr_ptr = &head_node;
+    LinkNode *prev_node = NULL;
+    while (*curr_ptr)
+    {
+        if ((*curr_ptr)->addres == ptr)
+        {
+            // don't forget to check if it's the first node then prev_node will be NULL
+            if (prev_node == NULL)
+            {
+                head_node = (*curr_ptr)->next;
+                free(ptr);
+                free((*curr_ptr)); // idk this works
+                return;
+            }
+            else
+            {
+                prev_node->addres = (*curr_ptr)->next;
+
+                free(ptr);
+                free((*curr_ptr));
+                return;
+            }
+        }
+
+        prev_node = (*curr_ptr);
+        curr_ptr = &(*curr_ptr)->next; // use & cause we want the ptr not tha value
+    }
+
+
+}
