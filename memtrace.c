@@ -7,6 +7,8 @@
 // we'll use actual 'malloc'
 #undef malloc
 #undef free
+#undef calloc
+#undef realloc
 
 LinkNode *head_node = NULL;
 
@@ -21,6 +23,7 @@ void *mymalloc(size_t mem_size, char *file, int erlin)
     }
 
     void *ptr = malloc(mem_size);
+
     if (ptr == NULL)
     {
         perror("mymalloc");
@@ -28,6 +31,13 @@ void *mymalloc(size_t mem_size, char *file, int erlin)
     }
 
     LinkNode *node = (LinkNode *)malloc(sizeof(LinkNode));
+    if (node == NULL)
+    {
+        free(ptr);
+        fprintf(stderr, "Error in giving memory to list\n");
+        return NULL;
+    }
+
     node->addres = ptr;
     node->errlin = erlin;
     node->size = mem_size;
@@ -91,4 +101,52 @@ void summ()
             temp = temp->next;
         }
     }
+}
+
+// num*size
+void *mycalloc(int num, size_t mem_size, char *file, int erlin)
+{
+
+    if (mem_size <= 0)
+    {
+        errno = EINVAL;
+        perror("Size cannot be 0 or negative");
+        return NULL;
+    }
+
+    void *ptr = calloc(num, mem_size);
+
+    if (ptr == NULL)
+    {
+        perror("mycalloc");
+        return NULL;
+    }
+
+    LinkNode *node = (LinkNode *)malloc(sizeof(LinkNode));
+    if (node == NULL)
+    {
+        free(ptr);
+        fprintf(stderr, "Error in giving memory to list\n");
+        return NULL;
+    }
+
+    node->addres = ptr;
+    node->errlin = erlin;
+    node->size = mem_size;
+    node->file = file;
+    node->next = head_node; 
+    head_node = node;       
+    printf("Memory Aloocation(calloc): %zu bytes at %p, on line %d from file: %s\n", mem_size, ptr, erlin, file);
+
+    return ptr;
+}
+
+void *myrealloc(void *ptr, size_t mem_size, char *file, int erlin){
+
+    if (mem_size == 0)
+    {
+        
+    }
+    
+
 }

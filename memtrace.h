@@ -15,10 +15,14 @@ typedef struct LinkNode
 } LinkNode;
 
 void *mymalloc(size_t mem_size, char *file, int erlin);
+void *mycalloc(int num, size_t size, char *file, int erlin);
+void *myrealloc(void *ptr, size_t size, char *file, int erlin);
 void myfree(void *ptr);
 void summ(); // short for summarize
 
 #define malloc(ptr) mymalloc(ptr, __FILE__, __LINE__)
+#define calloc(num, size) mycalloc(num, size, __FILE__, __LINE__)
+#define realloc(ptr, size) myrealloc(ptr, size, __FILE__, __LINE__)
 #define free(ptr) myfree(ptr)
 
 #endif
