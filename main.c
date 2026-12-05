@@ -3,7 +3,9 @@
 #include "memtrace.h"
 
 
+
 int main(void) {
+    
     int *arr = (int *)malloc(5 * sizeof(int));
     free(arr);
 
@@ -20,6 +22,8 @@ int main(void) {
     void *leaked = malloc(64);
     (void)leaked;
 
-    summ();
+    //no need for sum after atexit
+    // summ();
     return 0;
 }
+

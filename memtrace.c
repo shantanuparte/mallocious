@@ -13,8 +13,27 @@
 
 LinkNode *head_node = NULL;
 
+// static mean value persists across callz
+static int atexit_initialized = 0;
+static size_t total_allocation = 0;
+static size_t total_frees = 0;
+static size_t current_bytes = 0;
+static size_t peak_bytes = 0;
+
+//define this first cause mmmyalloc should know this
+static void ensure_atexit_registered(void)
+{
+    if (!atexit_initialized)
+    {
+        atexit(summ);
+        atexit_initialized = 1;
+    }
+}
+
 void *mymalloc(size_t mem_size, char *file, int erlin)
 {
+
+    ensure_atexit_registered();
 
     if (mem_size == 0)
     {
@@ -45,6 +64,14 @@ void *mymalloc(size_t mem_size, char *file, int erlin)
     node->file = file;
     node->next = head_node; // first time head is NULL
     head_node = node;       // node is alread a ptr so no &node
+
+    // stats
+    total_allocation++;
+    current_bytes += mem_size; // (or num * mem_size for calloc)
+    if (current_bytes > peak_bytes)
+    {
+        peak_bytes = current_bytes;
+    }
 
     printf("Memory Aloocation: %zu bytes at %p, on line %d from file: %s\n", mem_size, ptr, erlin, file);
 
@@ -102,11 +129,23 @@ void summ()
             temp = temp->next;
         }
     }
+
+    printf("\n\n=== Memory Statistics Report ===\n");
+    printf("Total Allocations : %zu\n", total_allocation);
+    printf("Total Frees       : %zu\n", total_frees);
+    printf("Current Bytes     : %zu\n", current_bytes);
+    printf("Peak Bytes        : %zu\n", peak_bytes);
+
+    if (total_allocation != total_frees)
+    {
+        printf("\n[WARNING] Mismatch between allocations and frees!\n");
+    }
 }
 
 // num*size
 void *mycalloc(int num, size_t mem_size, char *file, int erlin)
 {
+    ensure_atexit_registered();
 
     if (mem_size <= 0)
     {
@@ -143,6 +182,15 @@ void *mycalloc(int num, size_t mem_size, char *file, int erlin)
     node->file = file;
     node->next = head_node;
     head_node = node;
+
+    // stats
+    total_allocation++;
+    current_bytes += mem_size; // (or num * mem_size for calloc)
+    if (current_bytes > peak_bytes)
+    {
+        peak_bytes = current_bytes;
+    }
+
     printf("Memory Aloocation(calloc): %zu bytes at %p, on line %d from file: %s\n", mem_size * num, ptr, erlin, file);
 
     return ptr;
@@ -156,8 +204,7 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
         return NULL;
     }
 
-
-    //gives size back if not given rememver to add this somewhere
+    // gives size back if not given rememver to add this somewhere
     if (ptr == NULL)
         return mymalloc(mem_size, file, line);
 
@@ -183,7 +230,6 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
             node->errlin;
             node->addres = new_ptr;
             node->size = mem_size;
-            
 
             printf("myrealloc Aloocation: %zu bytes at %p, on line %d from file: %s from old address: %p\n", mem_size, new_ptr, line, file, ptr);
 
@@ -196,8 +242,5 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
     fprintf(stderr, "myrealloc: %p was not allocated eariler\n", ptr);
     return NULL;
 }
-
-
-
 
 
