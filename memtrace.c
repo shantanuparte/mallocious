@@ -130,7 +130,7 @@ void summ()
         }
     }
 
-    printf("\n\n=== Memory Statistics Report ===\n");
+    printf("\n\n=== Memory Stats Report ===\n");
     printf("Total Allocations : %zu\n", total_allocation);
     printf("Total Frees       : %zu\n", total_frees);
     printf("Current Bytes     : %zu\n", current_bytes);
