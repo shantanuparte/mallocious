@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
+#include <string.h>
 
 #include "memtrace.h"
 
@@ -15,7 +16,8 @@ LinkNode *head_node = NULL;
 void *mymalloc(size_t mem_size, char *file, int erlin)
 {
 
-    if (mem_size <= 0)
+
+    if (mem_size == 0)
     {
         errno = EINVAL;
         perror("Size cannot be 0 or negative");
@@ -132,21 +134,56 @@ void *mycalloc(int num, size_t mem_size, char *file, int erlin)
 
     node->addres = ptr;
     node->errlin = erlin;
-    node->size = mem_size;
+    node->size = mem_size*num;
     node->file = file;
-    node->next = head_node; 
-    head_node = node;       
+    node->next = head_node;
+    head_node = node;
     printf("Memory Aloocation(calloc): %zu bytes at %p, on line %d from file: %s\n", mem_size, ptr, erlin, file);
 
     return ptr;
 }
 
-void *myrealloc(void *ptr, size_t mem_size, char *file, int erlin){
-
+void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
+{
     if (mem_size == 0)
     {
-        
+        fprintf(stderr, "myrealloc: invalid size\n");
+        return NULL;
     }
-    
 
+    if (ptr == NULL)
+        return mymalloc(mem_size, file, line);
+
+    LinkNode **curr_ptr = &head_node;
+    while (*curr_ptr)
+    {
+        LinkNode *node = *curr_ptr;
+
+        if (node->addres == ptr)
+        {
+            size_t good_oll_size = node->size;
+
+            void *new_ptr = malloc(mem_size);
+            if (new_ptr == NULL)
+            {
+
+                return NULL;
+            }
+
+            // if new memory is less then copy less
+            memcpy(new_ptr, ptr, good_oll_size > mem_size ? mem_size : good_oll_size);
+            free(ptr);
+            node->addres = new_ptr;
+            node->size = mem_size;
+
+            return new_ptr;
+        }
+        curr_ptr = &node->next;
+    }
+
+    fprintf(stderr, "myrealloc: %p was not allocated by mymalloc\n", ptr);
+    return NULL;
 }
+
+
+
