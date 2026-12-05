@@ -16,7 +16,6 @@ LinkNode *head_node = NULL;
 void *mymalloc(size_t mem_size, char *file, int erlin)
 {
 
-
     if (mem_size == 0)
     {
         errno = EINVAL;
@@ -120,7 +119,13 @@ void *mycalloc(int num, size_t mem_size, char *file, int erlin)
 
     if (ptr == NULL)
     {
-        perror("mycalloc");
+        fprintf(stderr, "calloc: pointer can't be NULL");
+        return NULL;
+    }
+
+    if (num <= 0)
+    {
+        fprintf(stderr, "calloc: the num of bytes can't be 0");
         return NULL;
     }
 
@@ -134,11 +139,11 @@ void *mycalloc(int num, size_t mem_size, char *file, int erlin)
 
     node->addres = ptr;
     node->errlin = erlin;
-    node->size = mem_size*num;
+    node->size = mem_size * num;
     node->file = file;
     node->next = head_node;
     head_node = node;
-    printf("Memory Aloocation(calloc): %zu bytes at %p, on line %d from file: %s\n", mem_size, ptr, erlin, file);
+    printf("Memory Aloocation(calloc): %zu bytes at %p, on line %d from file: %s\n", mem_size * num, ptr, erlin, file);
 
     return ptr;
 }
@@ -151,6 +156,8 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
         return NULL;
     }
 
+
+    //gives size back if not given rememver to add this somewhere
     if (ptr == NULL)
         return mymalloc(mem_size, file, line);
 
@@ -166,24 +173,31 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
             void *new_ptr = malloc(mem_size);
             if (new_ptr == NULL)
             {
-
+                fprintf(stderr, "Failed to allocated new memory");
                 return NULL;
             }
 
             // if new memory is less then copy less
             memcpy(new_ptr, ptr, good_oll_size > mem_size ? mem_size : good_oll_size);
-            free(ptr);
+            node->file = file;
+            node->errlin;
             node->addres = new_ptr;
             node->size = mem_size;
+            
 
+            printf("myrealloc Aloocation: %zu bytes at %p, on line %d from file: %s from old address: %p\n", mem_size, new_ptr, line, file, ptr);
+
+            free(ptr);
             return new_ptr;
         }
         curr_ptr = &node->next;
     }
 
-    fprintf(stderr, "myrealloc: %p was not allocated by mymalloc\n", ptr);
+    fprintf(stderr, "myrealloc: %p was not allocated eariler\n", ptr);
     return NULL;
 }
+
+
 
 
 

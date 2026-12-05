@@ -1,36 +1,25 @@
 #include <stdio.h>
-
-
+#include <stdlib.h>
 #include "memtrace.h"
 
-int main()
-{
-    
 
-    int n = 5;
-    int *arr;
+int main(void) {
+    int *arr = (int *)malloc(5 * sizeof(int));
+    free(arr);
 
-    arr = malloc(n * sizeof(int));
+    char *str = (char *)calloc(10, sizeof(char));
+    free(str);
 
-    if (arr == NULL) {
-        perror("Memory allocation failed");
-        return 1;
-    }
+    int *dyn = (int *)malloc(2 * sizeof(int));
+    dyn = (int *)realloc(dyn, 4 * sizeof(int));
+    free(dyn);
 
-    for (int i = 0; i < n; i++)
-    {
-        arr[i] = (i + 1) * 10;
-    }
+    int x = 10;
+    free(&x);
 
-    printf("The elements are: ");
-    for (int i = 0; i < n; i++)
-    {
-        printf("%d ", arr[i]);
-    }
-    printf("\n");
+    void *leaked = malloc(64);
+    (void)leaked;
 
-    //i know not freed the memory lol
-
-    summ(); 
+    summ();
     return 0;
 }
