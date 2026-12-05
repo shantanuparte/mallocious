@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include "hash.h"
 #include "memtrace.h"
 
 // we'll use actual 'malloc'
@@ -12,6 +13,7 @@
 #undef realloc
 
 LinkNode *head_node = NULL;
+PtrHashSet freed_pointerz = {{0}}; // gives memory
 
 // static mean value persists across callz
 static int atexit_initialized = 0;
@@ -20,7 +22,7 @@ static size_t total_frees = 0;
 static size_t current_bytes = 0;
 static size_t peak_bytes = 0;
 
-//define this first cause mmmyalloc should know this
+// define this first cause mmmyalloc should know this
 static void ensure_atexit_registered(void)
 {
     if (!atexit_initialized)
@@ -83,6 +85,13 @@ void myfree(void *ptr)
 
     if (ptr == NULL)
         return;
+
+    if (!hash_add(&freed_pointerz, ptr))
+    {   
+        fprintf(stderr, "ERROR: double free ductented on %p\n",ptr);
+        abort(); //The the proggram not the function
+    }
+    
 
     // ptr to ptr cause we need to store head as it's a ptr so we need ptr to ptr to store the ptr
     // we can also traverse through that though deferencing the curr_ptr
@@ -242,5 +251,3 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
     fprintf(stderr, "myrealloc: %p was not allocated eariler\n", ptr);
     return NULL;
 }
-
-

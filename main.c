@@ -2,28 +2,14 @@
 #include <stdlib.h>
 #include "memtrace.h"
 
+int main(void)
+{
+    int *ptr1 = (int *)malloc(sizeof(int));
+    free(ptr1);
+    free(ptr1);
 
+    double *ptr2 = (double *)malloc(5 * sizeof(double));
+    (void)ptr2;
 
-int main(void) {
-    
-    int *arr = (int *)malloc(5 * sizeof(int));
-    free(arr);
-
-    char *str = (char *)calloc(10, sizeof(char));
-    free(str);
-
-    int *dyn = (int *)malloc(2 * sizeof(int));
-    dyn = (int *)realloc(dyn, 4 * sizeof(int));
-    free(dyn);
-
-    int x = 10;
-    free(&x);
-
-    void *leaked = malloc(64);
-    (void)leaked;
-
-    //no need for sum after atexit
-    // summ();
     return 0;
 }
-
