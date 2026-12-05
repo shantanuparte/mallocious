@@ -2,7 +2,7 @@
 #define MEMTRACE
 
 #include <stddef.h> //->size_t
-#include "hash.h"
+
 
 // due to struct padding moved errlin(4 bytes to down cause all are ptr's (8 byte)) just for convention lol
 // cpu reads 16 bytes a time
@@ -24,6 +24,8 @@ void summ(); // short for summarize
 #define malloc(ptr) mymalloc(ptr, __FILE__, __LINE__)
 #define calloc(num, size) mycalloc(num, size, __FILE__, __LINE__)
 #define realloc(ptr, size) myrealloc(ptr, size, __FILE__, __LINE__)
-#define free(ptr) myfree(hash_ptr, ptr)
+#define free(ptr) myfree(ptr)
 
 #endif
+
+

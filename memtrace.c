@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <string.h>
+#include <stdint.h>
 
 #include "hash.h"
 #include "memtrace.h"
@@ -12,6 +13,19 @@
 #undef calloc
 #undef realloc
 
+#define SIZE 1024
+
+typedef struct Node
+{
+    void *ptr;
+    struct Node *next; // collision linked list
+} Node;
+
+typedef struct
+{
+    Node *bucket[SIZE];
+} PtrHashSet;
+
 LinkNode *head_node = NULL;
 PtrHashSet freed_pointerz = {{0}}; // gives memory
 
@@ -21,6 +35,49 @@ static size_t total_allocation = 0;
 static size_t total_frees = 0;
 static size_t current_bytes = 0;
 static size_t peak_bytes = 0;
+
+// start of hash
+
+size_t hash_func(void *ptr, size_t capacity)
+{
+    // to turn ptr into int todo operations
+    uintptr_t address = (uintptr_t)ptr;
+
+    // most of the hashes end with 0000 so we bit shift 4 bytes
+    return (address >> 4) % capacity;
+}
+
+bool hash_add(PtrHashSet *set, void *ptr)
+{
+    size_t idx = hash_func(ptr, SIZE);
+
+    Node *curr = set->bucket[idx];
+
+    while (curr != NULL)
+    {
+        if (curr->ptr == ptr)
+        {
+            return false;
+        }
+
+        curr = curr->next;
+    }
+
+    Node *new_node = malloc(sizeof(Node));
+    if (!new_node)
+    {
+        fprintf(stderr, "memory allocation failed for tracker\n");
+        exit(1);
+    }
+
+    new_node->ptr = ptr;
+    new_node->next = set->bucket[idx];
+    set->bucket[idx] = new_node;
+
+    return true;
+}
+
+// end of hash
 
 // define this first cause mmmyalloc should know this
 static void ensure_atexit_registered(void)
@@ -87,11 +144,10 @@ void myfree(void *ptr)
         return;
 
     if (!hash_add(&freed_pointerz, ptr))
-    {   
-        fprintf(stderr, "ERROR: double free ductented on %p\n",ptr);
-        abort(); //The the proggram not the function
+    {
+        fprintf(stderr, "ERROR: double free ductented on %p\n", ptr);
+        abort(); // The the proggram not the function
     }
-    
 
     // ptr to ptr cause we need to store head as it's a ptr so we need ptr to ptr to store the ptr
     // we can also traverse through that though deferencing the curr_ptr
@@ -105,6 +161,10 @@ void myfree(void *ptr)
         if (node->addres == ptr)
         {
             *curr_ptr = node->next; // curr_ptr still in like previous node we increment at the last of the fucntion
+
+            // updating stats
+            current_bytes -= node->size;
+            total_frees++;
 
             free(ptr);
             free(node);
@@ -194,7 +254,7 @@ void *mycalloc(int num, size_t mem_size, char *file, int erlin)
 
     // stats
     total_allocation++;
-    current_bytes += mem_size; // (or num * mem_size for calloc)
+    current_bytes += mem_size * num; // (or num * mem_size for calloc)
     if (current_bytes > peak_bytes)
     {
         peak_bytes = current_bytes;
@@ -236,7 +296,7 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
             // if new memory is less then copy less
             memcpy(new_ptr, ptr, good_oll_size > mem_size ? mem_size : good_oll_size);
             node->file = file;
-            node->errlin;
+            node->errlin = line;
             node->addres = new_ptr;
             node->size = mem_size;
 
