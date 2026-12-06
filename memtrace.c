@@ -187,6 +187,32 @@ void myfree(void *ptr)
         {
             *curr_ptr = node->next; // curr_ptr still in like previous node we increment at the last of the fucntion
 
+            // canary stuff
+            // do ops on canary ptr in linked list lol i forgot
+            // 0XDD is unsigned char
+
+            // start canary check
+            unsigned char *start_ptr = (unsigned char *)node->canary_address;
+            for (int i = 0; i < CANARY_BUFF; i++)
+            {
+                if (start_ptr[i] != 0xDD)
+                {
+                    fprintf(stderr, "WARNING: (BUFFER OVERFLOW WIRTE) Start canary corrupted at %zu bytes\n", i);
+                    abort();
+                }
+            }
+
+            // end canary check
+            unsigned char *end_ptr = (unsigned char *)((char *)node->addres + node->size);
+            for (int i = 0; i < CANARY_BUFF; i++)
+            {
+                if (end_ptr[i] != 0xDD)
+                {
+                    fprintf(stderr, "WARNING: (BUFFER OVERFLOW WRITER) End canary corrupted at %zu bytes\n", i);
+                    abort();
+                }
+            }
+
             // updating stats
             current_bytes -= node->size;
             total_frees++;
@@ -305,7 +331,7 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
 
             printf("myrealloc Aloocation: %zu bytes at %p, on line %d from file: %s from old address: %p\n", mem_size, new_ptr, line, file, ptr);
 
-            free(ptr);
+            myfree(ptr);
             return new_ptr;
         }
         curr_ptr = &node->next;
@@ -314,3 +340,6 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
     fprintf(stderr, "myrealloc: %p was not allocated eariler\n", ptr);
     return NULL;
 }
+
+
+
