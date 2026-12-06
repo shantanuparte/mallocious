@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <string.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 #include "memtrace.h"
 
@@ -85,6 +86,24 @@ bool hash_add(PtrHashSet *set, void *ptr)
     return true;
 }
 
+void hash_remove(PtrHashSet *set, void *ptr)
+{
+    size_t idx = hash_func(ptr, SIZE);
+    Node **curr = &(set->bucket[idx]);
+
+    while (*curr != NULL)
+    {
+        if ((*curr)->ptr == ptr)
+        {
+            Node *target = *curr;
+            *curr = target->next;
+            free(target);
+            return;
+        }
+        curr = &((*curr)->next);
+    }
+}
+
 // end of hash
 
 // define this first cause mmmyalloc should know this
@@ -131,7 +150,9 @@ void *mymalloc(size_t mem_size, char *file, int erlin)
         return NULL;
     }
 
+    // remove from the hash set if present
     void *ptr = canary_alloc(canary_ptr, total_size);
+    hash_remove(&freed_pointerz, ptr); //
 
     LinkNode *node = (LinkNode *)malloc(sizeof(LinkNode));
     if (node == NULL)
@@ -217,7 +238,7 @@ void myfree(void *ptr)
             current_bytes -= node->size;
             total_frees++;
 
-            free(ptr);
+            free(node->canary_address);
             free(node);
             return;
         }
@@ -324,10 +345,6 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
 
             // if new memory is less then copy less
             memcpy(new_ptr, ptr, good_oll_size > mem_size ? mem_size : good_oll_size);
-            // node->file = file;
-            // node->errlin = line;
-            // node->addres = new_ptr;
-            // node->size = mem_size;
 
             printf("myrealloc Aloocation: %zu bytes at %p, on line %d from file: %s from old address: %p\n", mem_size, new_ptr, line, file, ptr);
 
@@ -340,6 +357,3 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
     fprintf(stderr, "myrealloc: %p was not allocated eariler\n", ptr);
     return NULL;
 }
-
-
-
