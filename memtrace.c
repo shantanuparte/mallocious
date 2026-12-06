@@ -136,7 +136,7 @@ void *mymalloc(size_t mem_size, char *file, int erlin)
     if (mem_size == 0)
     {
         errno = EINVAL;
-        perror("Size cannot be 0 or negative");
+        fprintf(stderr, "[MEMTRACE ERROR] %s:%d -> mymalloc() called with 0 bytes. Allocation rejected.\n", file, erlin);
         return NULL;
     }
 
@@ -187,11 +187,14 @@ void myfree(void *ptr)
 {
 
     if (ptr == NULL)
+    {
+        fprintf(stderr, "[MEMTRACE WARNING] myfree() received a NULL pointer.\n");
         return;
+    }
 
     if (!hash_add(&freed_pointerz, ptr))
     {
-        fprintf(stderr, "ERROR: double free ductented on %p\n", ptr);
+        fprintf(stderr, "[MEMTRACE FATAL] Double-Free detected! Pointer %p was already freed.\n", ptr);
         abort(); // The the proggram not the function
     }
 
@@ -216,9 +219,11 @@ void myfree(void *ptr)
             unsigned char *start_ptr = (unsigned char *)node->canary_address;
             for (int i = 0; i < CANARY_BUFF; i++)
             {
-                if (start_ptr[i] != 0xDD)
+                if (start_ptr[i] != CANARY)
                 {
-                    fprintf(stderr, "WARNING: (BUFFER OVERFLOW WIRTE) Start canary corrupted at %zu bytes\n", i);
+                    fprintf(stderr, "[MEMTRACE FATAL] Buffer Underflow / Heap Corruption!\n");
+                    fprintf(stderr, "  -> Address %p (allocated at %s:%d)\n", ptr, node->file, node->errlin);
+                    fprintf(stderr, "  -> Start canary corrupted at byte offset %d (expected 0x%X, found 0x%X)\n", i, CANARY, start_ptr[i]);
                     abort();
                 }
             }
@@ -227,9 +232,12 @@ void myfree(void *ptr)
             unsigned char *end_ptr = (unsigned char *)((char *)node->addres + node->size);
             for (int i = 0; i < CANARY_BUFF; i++)
             {
-                if (end_ptr[i] != 0xDD)
+                if (end_ptr[i] != CANARY)
                 {
-                    fprintf(stderr, "WARNING: (BUFFER OVERFLOW WRITER) End canary corrupted at %zu bytes\n", i);
+                    fprintf(stderr, "[MEMTRACE FATAL] Buffer Overflow / Heap Corruption!\n");
+                    fprintf(stderr, "  -> Address %p (allocated at %s:%d, size: %zu bytes)\n", ptr, node->file, node->errlin, node->size);
+                    fprintf(stderr, "  -> End canary corrupted at byte offset %d (expected 0x%X, found 0x%X)\n",
+                            i, CANARY, end_ptr[i]);
                     abort();
                 }
             }
@@ -246,7 +254,7 @@ void myfree(void *ptr)
         curr_ptr = &node->next;
     }
 
-    fprintf(stderr, "myfree: %p was not allocated by mymalloc\n", ptr);
+    fprintf(stderr, "[MEMTRACE ERROR] Invalid Free: Pointer %p was never allocated by mymalloc/mycalloc.\n", ptr);
 }
 
 void summ()
@@ -288,15 +296,9 @@ void *mycalloc(int num, size_t mem_size, char *file, int erlin)
 {
     ensure_atexit_registered();
 
-    if (mem_size <= 0)
+    if (num <= 0 || mem_size == 0)
     {
-        errno = EINVAL;
-        perror("Size cannot be 0 or negative");
-        return NULL;
-    }
-    if (num <= 0)
-    {
-        fprintf(stderr, "calloc: the num of bytes can't be 0");
+        fprintf(stderr, "[MEMTRACE ERROR] %s:%d -> mycalloc() invalid arguments: count = %d, size = %zu\n", file, erlin, num, mem_size);
         return NULL;
     }
 
@@ -306,7 +308,7 @@ void *mycalloc(int num, size_t mem_size, char *file, int erlin)
 
     if (ptr == NULL)
     {
-        fprintf(stderr, "mycalloc: pointer can't be NULL");
+        fprintf(stderr, "[MEMTRACE ERROR] %s:%d -> mycalloc() failed to allocate %zu total bytes.\n", file, erlin, total_size);
         return NULL;
     }
 
@@ -319,7 +321,8 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
 {
     if (mem_size == 0)
     {
-        fprintf(stderr, "myrealloc: invalid size\n");
+        fprintf(stderr, "[MEMTRACE WARNING] %s:%d -> myrealloc() requested 0 bytes. Freeing pointer %p.\n", file, line, ptr);
+        myfree(ptr);
         return NULL;
     }
 
@@ -339,14 +342,14 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
             void *new_ptr = mymalloc(mem_size, file, line);
             if (new_ptr == NULL)
             {
-                fprintf(stderr, "Failed to allocated new memory");
+                fprintf(stderr, "[MEMTRACE ERROR] %s:%d -> myrealloc() failed to allocate new block of %zu bytes.\n", file, line, mem_size);
                 return NULL;
             }
 
             // if new memory is less then copy less
             memcpy(new_ptr, ptr, good_oll_size > mem_size ? mem_size : good_oll_size);
 
-            printf("myrealloc Aloocation: %zu bytes at %p, on line %d from file: %s from old address: %p\n", mem_size, new_ptr, line, file, ptr);
+            printf("[MEMTRACE INFO] Reallocated %zu bytes -> %p (old address: %p) at %s:%d\n", mem_size, new_ptr, ptr, file, line);
 
             myfree(ptr);
             return new_ptr;
@@ -354,6 +357,6 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
         curr_ptr = &node->next;
     }
 
-    fprintf(stderr, "myrealloc: %p was not allocated eariler\n", ptr);
+    fprintf(stderr, "[MEMTRACE ERROR] %s:%d -> myrealloc() failed: Pointer %p was not found in active allocations list.\n", file, line, ptr);
     return NULL;
 }
