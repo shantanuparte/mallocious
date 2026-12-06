@@ -16,7 +16,7 @@ typedef struct LinkNode
 } LinkNode;
 
 void *mymalloc(size_t mem_size, char *file, int erlin);
-void *mycalloc(int num, size_t size, char *file, int erlin);
+void *mycalloc(size_t num, size_t size, char *file, int erlin);
 void *myrealloc(void *ptr, size_t size, char *file, int erlin);
 void myfree(void *ptr);
 void *canary_alloc(void *ptr, size_t mem_size);

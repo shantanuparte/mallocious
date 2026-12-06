@@ -292,7 +292,7 @@ void summ()
 }
 
 // num*size
-void *mycalloc(int num, size_t mem_size, char *file, int erlin)
+void *mycalloc(size_t num, size_t mem_size, char *file, int erlin)
 {
     ensure_atexit_registered();
 
@@ -329,6 +329,12 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
     // gives size back if not given rememver to add this somewhere
     if (ptr == NULL)
         return mymalloc(mem_size, file, line);
+
+    if (hash_contains(&freed_pointerz, ptr))
+    {
+        fprintf(stderr, "[MEMTRACE FATAL] Use-After-Free detected in realloc() on %p\n", ptr);
+        abort();
+    }
 
     LinkNode **curr_ptr = &head_node;
     while (*curr_ptr)
