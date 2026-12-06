@@ -13,6 +13,7 @@
 #undef calloc
 #undef realloc
 
+//size of base 2 cause modulo us slow and base 2 provides bitsiwer AND which is a lot faster
 #define SIZE 1024
 
 typedef struct Node
@@ -38,13 +39,19 @@ static size_t peak_bytes = 0;
 
 // start of hash
 
+//first implemented thomas wang's then to splitmix
 size_t hash_func(void *ptr, size_t capacity)
 {
-    // to turn ptr into int todo operations
-    uintptr_t address = (uintptr_t)ptr;
+    // Splitmix64 implementation
 
-    // most of the hashes end with 0000 so we bit shift 4 bytes
-    return (address >> 4) % capacity;
+    //we removed += cause hash function wouldn't be determinishtec(same ptr wouldn't do same result)
+    uint64_t z = (uintptr_t)ptr + 0x9e3779b97f4a7c15; //used uintptr instead of uint64
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9;
+    z = (z ^ (z >> 27)) * 0x94d049bb133111eb;
+    z = z ^ (z >> 31);
+
+    //size shouldn't off the capacity
+    return z%capacity;
 }
 
 bool hash_add(PtrHashSet *set, void *ptr)
