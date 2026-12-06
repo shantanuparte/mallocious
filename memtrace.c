@@ -4,7 +4,6 @@
 #include <string.h>
 #include <stdint.h>
 
-#include "hash.h"
 #include "memtrace.h"
 
 // we'll use actual 'malloc'
@@ -13,8 +12,10 @@
 #undef calloc
 #undef realloc
 
-//size of base 2 cause modulo us slow and base 2 provides bitsiwer AND which is a lot faster
+// size of base 2 cause modulo us slow and base 2 provides bitsiwer AND which is a lot faster
 #define SIZE 1024
+#define CANARY '0xDD'  // 16bytes front and end
+#define CANARY_BUFF 16 // both sides 16 bytes
 
 typedef struct Node
 {
@@ -39,19 +40,19 @@ static size_t peak_bytes = 0;
 
 // start of hash
 
-//first implemented thomas wang's then to splitmix
+// first implemented thomas wang's then to splitmix
 size_t hash_func(void *ptr, size_t capacity)
 {
     // Splitmix64 implementation
 
-    //we removed += cause hash function wouldn't be determinishtec(same ptr wouldn't do same result)
-    uint64_t z = (uintptr_t)ptr + 0x9e3779b97f4a7c15; //used uintptr instead of uint64
+    // we removed += cause hash function wouldn't be determinishtec(same ptr wouldn't do same result)
+    uint64_t z = (uintptr_t)ptr + 0x9e3779b97f4a7c15; // used uintptr instead of uint64
     z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9;
     z = (z ^ (z >> 27)) * 0x94d049bb133111eb;
     z = z ^ (z >> 31);
 
-    //size shouldn't off the capacity
-    return z%capacity;
+    // size shouldn't off the capacity
+    return z % capacity;
 }
 
 bool hash_add(PtrHashSet *set, void *ptr)
@@ -96,9 +97,21 @@ static void ensure_atexit_registered(void)
     }
 }
 
-void *mymalloc(size_t mem_size, char *file, int erlin)
+void *canary_alloc(void *ptr, size_t mem_size)
 {
 
+    // void *memset(void *ptr, int x, size_t n); -> n= no. of bytes to fill from ptr
+
+    memset(ptr, CANARY, CANARY_BUFF); //start of the ptr
+    memset(ptr - (mem_size - CANARY_BUFF), CANARY, CANARY_BUFF); //end of the ptr
+
+    return ptr + CANARY_BUFF; //user ptr return
+}
+
+void *mymalloc(size_t mem_size, char *file, int erlin)
+{
+    //changed all the ptr to canary_ptr as that is intended to use for free
+    //user will user the ptr
     ensure_atexit_registered();
 
     if (mem_size == 0)
@@ -108,22 +121,27 @@ void *mymalloc(size_t mem_size, char *file, int erlin)
         return NULL;
     }
 
-    void *ptr = malloc(mem_size);
+    size_t total_size = CANARY_BUFF + mem_size + CANARY_BUFF;
 
-    if (ptr == NULL)
+    void *canary_ptr = malloc(total_size);
+
+    if (canary_ptr == NULL)
     {
         perror("mymalloc");
         return NULL;
     }
 
+    void *ptr = canary_alloc(canary_ptr, total_size);
+
     LinkNode *node = (LinkNode *)malloc(sizeof(LinkNode));
     if (node == NULL)
     {
-        free(ptr);
+        free(canary_ptr);
         fprintf(stderr, "Error in giving memory to list\n");
         return NULL;
     }
 
+    node->canary_address = canary_ptr;
     node->addres = ptr;
     node->errlin = erlin;
     node->size = mem_size;
