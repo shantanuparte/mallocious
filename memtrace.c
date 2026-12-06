@@ -14,7 +14,7 @@
 
 // size of base 2 cause modulo us slow and base 2 provides bitsiwer AND which is a lot faster
 #define SIZE 1024
-#define CANARY '0xDD'  // 16bytes front and end
+#define CANARY 0xDD    // 16bytes front and end
 #define CANARY_BUFF 16 // both sides 16 bytes
 
 typedef struct Node
@@ -102,16 +102,16 @@ void *canary_alloc(void *ptr, size_t mem_size)
 
     // void *memset(void *ptr, int x, size_t n); -> n= no. of bytes to fill from ptr
 
-    memset(ptr, CANARY, CANARY_BUFF); //start of the ptr
-    memset(ptr - (mem_size - CANARY_BUFF), CANARY, CANARY_BUFF); //end of the ptr
+    memset(ptr, CANARY, CANARY_BUFF);                            // start of the ptr
+    memset(ptr + (mem_size - CANARY_BUFF), CANARY, CANARY_BUFF); // end of the ptr
 
-    return ptr + CANARY_BUFF; //user ptr return
+    return ptr + CANARY_BUFF; // user ptr return
 }
 
 void *mymalloc(size_t mem_size, char *file, int erlin)
 {
-    //changed all the ptr to canary_ptr as that is intended to use for free
-    //user will user the ptr
+    // changed all the ptr to canary_ptr as that is intended to use for free
+    // user will user the ptr
     ensure_atexit_registered();
 
     if (mem_size == 0)
@@ -247,45 +247,23 @@ void *mycalloc(int num, size_t mem_size, char *file, int erlin)
         perror("Size cannot be 0 or negative");
         return NULL;
     }
-
-    void *ptr = calloc(num, mem_size);
-
-    if (ptr == NULL)
-    {
-        fprintf(stderr, "calloc: pointer can't be NULL");
-        return NULL;
-    }
-
     if (num <= 0)
     {
         fprintf(stderr, "calloc: the num of bytes can't be 0");
         return NULL;
     }
 
-    LinkNode *node = (LinkNode *)malloc(sizeof(LinkNode));
-    if (node == NULL)
+    size_t total_size = mem_size * num;
+    // removed calloc cause i can't add custom 16 bytes directly
+    void *ptr = mymalloc(total_size, file, erlin); // automatically allocated canary so don't add in totol
+
+    if (ptr == NULL)
     {
-        free(ptr);
-        fprintf(stderr, "Error in giving memory to list\n");
+        fprintf(stderr, "mycalloc: pointer can't be NULL");
         return NULL;
     }
 
-    node->addres = ptr;
-    node->errlin = erlin;
-    node->size = mem_size * num;
-    node->file = file;
-    node->next = head_node;
-    head_node = node;
-
-    // stats
-    total_allocation++;
-    current_bytes += mem_size * num; // (or num * mem_size for calloc)
-    if (current_bytes > peak_bytes)
-    {
-        peak_bytes = current_bytes;
-    }
-
-    printf("Memory Aloocation(calloc): %zu bytes at %p, on line %d from file: %s\n", mem_size * num, ptr, erlin, file);
+    memset(ptr, 0, (mem_size * num)); // zero the memory as calloc does
 
     return ptr;
 }
@@ -311,7 +289,7 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
         {
             size_t good_oll_size = node->size;
 
-            void *new_ptr = malloc(mem_size);
+            void *new_ptr = mymalloc(mem_size, file, line);
             if (new_ptr == NULL)
             {
                 fprintf(stderr, "Failed to allocated new memory");
@@ -320,10 +298,10 @@ void *myrealloc(void *ptr, size_t mem_size, char *file, int line)
 
             // if new memory is less then copy less
             memcpy(new_ptr, ptr, good_oll_size > mem_size ? mem_size : good_oll_size);
-            node->file = file;
-            node->errlin = line;
-            node->addres = new_ptr;
-            node->size = mem_size;
+            // node->file = file;
+            // node->errlin = line;
+            // node->addres = new_ptr;
+            // node->size = mem_size;
 
             printf("myrealloc Aloocation: %zu bytes at %p, on line %d from file: %s from old address: %p\n", mem_size, new_ptr, line, file, ptr);
 
